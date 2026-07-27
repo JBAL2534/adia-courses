@@ -1,0 +1,1762 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ADIA Courses</title>
+
+<!-- ===== PWA / iOS ===== -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Courses">
+<meta name="theme-color" content="#0f2a56">
+<!-- Icône et manifeste : fichiers réels quand l'app est hébergée ;
+     en ouverture locale (file://), initIcone régénère l'icône en data-URI -->
+<link rel="manifest" href="manifest.webmanifest">
+<link id="lien-icone" rel="apple-touch-icon" href="icon-180.png">
+
+<style>
+/* ============================================================
+   ADIA Courses — identité : navy #0f2a56 · teal #0F6E56 · gold #d7b75a
+   Mobile-first (390 px), squircles, mode sombre automatique
+   ============================================================ */
+:root{
+  --navy:#0f2a56; --navy-clair:#1a3d73;
+  --teal:#0F6E56; --teal-clair:#e5f2ee;
+  --gold:#d7b75a; --gold-fonce:#b3933a;
+  --fond:#f5f6f9; --carte:#ffffff;
+  --texte:#1c2333; --texte-2:#6b7280;
+  --bord:#e5e7eb; --danger:#c0392b;
+  --r:20px; --r-petit:14px;
+  --ombre:0 2px 10px rgba(15,42,86,.08);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --fond:#0d1220; --carte:#171e30;
+    --texte:#eef1f7; --texte-2:#9aa3b5;
+    --bord:#2a3350; --teal-clair:#12332b;
+    --ombre:0 2px 10px rgba(0,0,0,.35);
+  }
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* Indispensable sur iOS : sans cursor:pointer, Safari ne remonte pas toujours
+   le clic d'un élément non interactif vers un écouteur délégué */
+.article,.creneau,.ligne-ingredient,.ligne-ordre{cursor:pointer;touch-action:manipulation}
+html{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:var(--fond); color:var(--texte);
+  min-height:100%; overscroll-behavior-y:none;
+  -webkit-font-smoothing:antialiased;
+  padding-bottom:calc(84px + env(safe-area-inset-bottom));
+  -webkit-user-select:none; user-select:none;
+}
+input,textarea{-webkit-user-select:text;user-select:text}
+button{font-family:inherit;border:none;background:none;color:inherit;cursor:pointer;touch-action:manipulation}
+button:active{opacity:.72;transform:scale(.98)}
+
+/* ---------- En-tête ---------- */
+header{
+  position:sticky; top:0; z-index:30;
+  background:var(--navy); color:#fff;
+  padding:calc(10px + env(safe-area-inset-top)) 16px 12px;
+  display:flex; align-items:center; gap:12px;
+  border-radius:0 0 var(--r) var(--r);
+  box-shadow:var(--ombre);
+}
+.logo{
+  width:40px;height:40px;border-radius:12px;flex:none;
+  background:linear-gradient(135deg,var(--navy-clair),var(--navy));
+  border:1.5px solid rgba(215,183,90,.55);
+  display:flex;align-items:center;justify-content:center;
+  font-family:Georgia,serif;font-weight:700;font-size:24px;color:var(--gold);
+}
+header h1{font-size:19px;font-weight:600;letter-spacing:.2px;flex:1}
+.compteur{
+  font-size:14px;font-weight:600;color:var(--gold);
+  background:rgba(255,255,255,.1); padding:5px 11px;border-radius:99px;
+  min-width:44px;text-align:center;
+}
+.btn-reglages{width:44px;height:44px;font-size:22px;display:flex;align-items:center;justify-content:center}
+
+/* ---------- Onglets bas ---------- */
+nav{
+  position:fixed; left:0;right:0;bottom:0; z-index:30;
+  background:var(--carte); border-top:1px solid var(--bord);
+  display:flex; padding:6px 8px calc(6px + env(safe-area-inset-bottom));
+}
+nav button{
+  flex:1; min-height:52px; border-radius:var(--r-petit);
+  font-size:14px; font-weight:600; color:var(--texte-2);
+  display:flex; flex-direction:column; align-items:center; gap:2px; justify-content:center;
+}
+nav button .ico{font-size:22px}
+nav button.actif{color:var(--teal); background:var(--teal-clair)}
+
+/* ---------- Vues ---------- */
+main{padding:14px 14px 8px; max-width:560px; margin:0 auto}
+.vue{display:none}
+.vue.active{display:block}
+
+/* ---------- Boutons principaux ---------- */
+.rangee-actions{display:flex;gap:10px;margin-bottom:12px}
+.btn-scan{
+  flex:2; min-height:60px; border-radius:var(--r);
+  background:var(--teal); color:#fff; font-size:18px; font-weight:700;
+  box-shadow:var(--ombre); display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.btn-scan.occupe{opacity:.6}
+.btn-coupe{
+  flex:1; min-height:60px; border-radius:var(--r);
+  background:var(--carte); border:1.5px dashed var(--gold);
+  color:var(--texte); font-size:15px; font-weight:600;
+}
+
+/* ---------- Saisie rapide ---------- */
+.zone-saisie{position:relative;margin-bottom:14px}
+.zone-saisie input{
+  width:100%; min-height:50px; font-size:16px;
+  border-radius:var(--r); border:1.5px solid var(--bord);
+  background:var(--carte); color:var(--texte); padding:0 46px 0 16px;
+  outline:none;
+}
+.zone-saisie input:focus{border-color:var(--teal)}
+.btn-ajout-rapide{
+  position:absolute; right:5px; top:5px; width:40px; height:40px;
+  border-radius:14px; background:var(--teal); color:#fff; font-size:22px; line-height:1;
+}
+.suggestions{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.suggestions button{
+  background:var(--carte); border:1px solid var(--bord); color:var(--texte);
+  padding:9px 14px; border-radius:99px; font-size:15px; min-height:40px;
+}
+
+/* ---------- Liste par rayons ---------- */
+.rayon{margin-bottom:14px}
+.rayon h2{
+  font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.6px;
+  color:var(--texte-2); margin:0 4px 6px; display:flex;align-items:center;gap:6px;
+}
+.rayon h2 .n{margin-left:auto;font-weight:600;background:var(--bord);border-radius:99px;padding:1px 8px;font-size:12px}
+.cartes{background:var(--carte);border-radius:var(--r);box-shadow:var(--ombre);overflow:hidden}
+.article{
+  display:flex; align-items:center; gap:12px;
+  padding:12px 14px; min-height:54px;
+  border-bottom:1px solid var(--bord);
+  transition:opacity .3s, background .3s;
+}
+.article:last-child{border-bottom:none}
+.article.coche{opacity:.45}
+.article.coche .nom{text-decoration:line-through}
+.article .case{
+  width:26px;height:26px;flex:none;border-radius:9px;
+  border:2px solid var(--teal); display:flex;align-items:center;justify-content:center;
+  font-size:16px;color:#fff;
+}
+.article.coche .case{background:var(--teal)}
+.article .infos{flex:1;min-width:0}
+.article .nom{font-size:16px;font-weight:500;word-break:break-word}
+.article .note{font-size:13px;font-style:italic;color:var(--texte-2);margin-top:1px}
+.badge-qte{
+  flex:none; font-size:13px; font-weight:700; color:var(--navy);
+  background:var(--gold); padding:4px 10px; border-radius:99px;
+}
+@media (prefers-color-scheme: dark){ .badge-qte{color:#0d1220} }
+@keyframes clignote{0%,100%{background:transparent}25%,75%{background:var(--teal-clair)}50%{background:var(--gold)}}
+.article.clignote{animation:clignote 1s ease}
+.btn-vider{
+  width:100%; min-height:48px; margin:4px 0 12px; border-radius:var(--r);
+  background:var(--carte); color:var(--danger); font-weight:600; font-size:15px;
+  border:1px solid var(--bord);
+}
+.liste-vide{text-align:center;color:var(--texte-2);padding:44px 20px;font-size:15px;line-height:1.6}
+.liste-vide .g{font-size:44px;margin-bottom:8px}
+
+/* ---------- Boutons favoris paramétrables ---------- */
+.bloc-favoris{margin-bottom:14px}
+.favoris-tete{
+  display:flex; align-items:center; gap:8px;
+  font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.6px;
+  color:var(--texte-2); margin:0 4px 8px;
+}
+.favoris-tete button{
+  margin-left:auto; min-width:52px; min-height:34px; border-radius:99px;
+  background:var(--carte); border:1px solid var(--bord);
+  font-size:14px; color:var(--teal); font-weight:700;
+}
+.grille-favoris{display:grid; grid-template-columns:repeat(auto-fill,minmax(106px,1fr)); gap:8px}
+.grille-favoris .fav{
+  position:relative; min-height:54px; padding:6px 8px;
+  border-radius:var(--r-petit); background:var(--carte);
+  border:1px solid var(--bord); box-shadow:var(--ombre);
+  font-size:14px; font-weight:600; color:var(--texte);
+  display:flex; align-items:center; justify-content:center; gap:5px;
+  text-align:center; line-height:1.25; word-break:break-word;
+}
+.grille-favoris .fav .fe{font-size:17px}
+.grille-favoris .fav.suppr{border-color:var(--danger); color:var(--danger)}
+.grille-favoris .fav .croix{
+  position:absolute; top:-7px; right:-7px; width:22px; height:22px;
+  border-radius:99px; background:var(--danger); color:#fff;
+  font-size:14px; line-height:22px; text-align:center;
+}
+.grille-favoris .fav.ajout{border:1.5px dashed var(--gold); color:var(--gold-fonce); background:transparent; box-shadow:none}
+body.mode-magasin .bloc-favoris{display:none}
+
+/* ---------- Mode magasin (plein écran, une main) ---------- */
+.btn-magasin{
+  width:100%; min-height:46px; border-radius:var(--r); margin-bottom:14px;
+  background:var(--navy); color:var(--gold); font-weight:600; font-size:15px;
+  box-shadow:var(--ombre);
+}
+body.mode-magasin .rangee-actions,
+body.mode-magasin .zone-saisie,
+body.mode-magasin .btn-magasin,
+body.mode-magasin nav{display:none}
+body.mode-magasin{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+body.mode-magasin .article{min-height:66px;padding:16px 14px}
+body.mode-magasin .article .nom{font-size:19px}
+body.mode-magasin .article .case{width:32px;height:32px;border-radius:11px;font-size:20px}
+.btn-quitter-magasin{
+  position:fixed; left:16px; right:16px; z-index:40;
+  bottom:calc(14px + env(safe-area-inset-bottom));
+  min-height:54px; border-radius:99px;
+  background:var(--navy); color:#fff; font-size:16px; font-weight:700;
+  box-shadow:0 6px 20px rgba(0,0,0,.35);
+}
+
+/* ---------- Ordre des rayons (Réglages) ---------- */
+.ligne-ordre{
+  display:flex; align-items:center; gap:10px; min-height:52px;
+  padding:6px 4px; border-bottom:1px solid var(--bord); font-size:16px;
+}
+.ligne-ordre:last-child{border-bottom:none}
+.ligne-ordre .lo-nom{flex:1}
+.ligne-ordre button{
+  width:44px;height:44px;border-radius:var(--r-petit);
+  background:var(--fond);border:1px solid var(--bord);font-size:16px;color:var(--teal);
+}
+.ligne-ordre button:disabled{opacity:.3}
+
+/* ---------- Menus ---------- */
+.nav-semaine{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.nav-semaine button{
+  width:48px;height:48px;border-radius:var(--r-petit);
+  background:var(--carte);box-shadow:var(--ombre);font-size:20px;color:var(--teal);
+}
+.nav-semaine .titre{flex:1;text-align:center;font-weight:600;font-size:15px}
+.nav-semaine .titre small{display:block;font-weight:400;color:var(--texte-2);font-size:12px}
+.jour{background:var(--carte);border-radius:var(--r);box-shadow:var(--ombre);margin-bottom:10px;overflow:hidden}
+.jour .tete{
+  padding:9px 14px 7px; font-size:13px; font-weight:700; text-transform:uppercase;
+  letter-spacing:.5px; color:var(--texte-2); border-bottom:1px solid var(--bord);
+  display:flex; justify-content:space-between; align-items:center;
+}
+.jour.aujourdhui .tete{background:var(--teal);color:#fff}
+.jour.aujourdhui{border:1.5px solid var(--teal)}
+.creneau{
+  display:flex; align-items:center; gap:10px; padding:10px 14px; min-height:52px;
+  border-bottom:1px solid var(--bord); width:100%; text-align:left;
+}
+.creneau:last-child{border-bottom:none}
+.creneau .quand{flex:none;width:44px;font-size:12px;font-weight:700;color:var(--texte-2)}
+.creneau .plat{flex:1;font-size:16px;min-width:0;word-break:break-word}
+.creneau .plat.vide{color:var(--texte-2);font-style:italic;font-size:14px}
+.btn-ingredients{
+  flex:none; font-size:13px; font-weight:600; color:var(--teal);
+  background:var(--teal-clair); border-radius:99px; padding:8px 12px; min-height:36px;
+}
+.btn-copier-semaine{
+  width:100%; min-height:50px; border-radius:var(--r); margin-top:4px;
+  background:var(--carte); border:1.5px dashed var(--teal); color:var(--teal);
+  font-weight:600; font-size:15px;
+}
+
+/* ---------- Feuilles modales ---------- */
+.voile{
+  position:fixed; inset:0; z-index:50; background:rgba(10,18,38,.5);
+  display:none; align-items:flex-end; justify-content:center;
+}
+.voile.ouvert{display:flex}
+.feuille{
+  background:var(--carte); width:100%; max-width:560px;
+  border-radius:var(--r) var(--r) 0 0;
+  padding:18px 18px calc(22px + env(safe-area-inset-bottom));
+  max-height:86vh; max-height:86dvh; overflow-y:auto; -webkit-overflow-scrolling:touch;
+  animation:monte .25s ease;
+}
+@keyframes monte{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
+.feuille h3{font-size:18px;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.champ{margin-bottom:12px}
+.champ label{display:block;font-size:13px;font-weight:600;color:var(--texte-2);margin-bottom:5px}
+.champ input,.champ select{
+  width:100%; min-height:48px; font-size:16px; padding:0 14px;
+  border-radius:var(--r-petit); border:1.5px solid var(--bord);
+  background:var(--fond); color:var(--texte); outline:none;
+  -webkit-appearance:none; appearance:none;
+}
+.champ input:focus,.champ select:focus{border-color:var(--teal)}
+.champ .double{display:flex;gap:10px}
+.champ .double>*{flex:1}
+.rangee-boutons{display:flex;gap:10px;margin-top:16px}
+.btn-plein{
+  flex:1; min-height:52px; border-radius:var(--r);
+  background:var(--teal); color:#fff; font-size:16px; font-weight:700;
+}
+.btn-plein.navy{background:var(--navy)}
+.btn-plein.rouge{background:var(--danger)}
+.btn-creux{
+  flex:1; min-height:52px; border-radius:var(--r);
+  background:var(--fond); color:var(--texte); font-size:16px; font-weight:600;
+  border:1.5px solid var(--bord);
+}
+.ligne-ingredient{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--bord);min-height:50px}
+.ligne-ingredient:last-child{border-bottom:none}
+.ligne-ingredient .case{
+  width:26px;height:26px;flex:none;border-radius:9px;border:2px solid var(--teal);
+  display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;
+}
+.ligne-ingredient.choisi .case{background:var(--teal)}
+.ligne-ingredient .li-nom{flex:1;font-size:16px}
+.ligne-ingredient .li-qte{font-size:13px;color:var(--texte-2)}
+.info-reglages{font-size:13px;color:var(--texte-2);line-height:1.5;margin:4px 0 12px}
+.version{text-align:center;color:var(--texte-2);font-size:12px;margin-top:16px}
+
+/* ---------- Boutons Imprimer / PDF ---------- */
+.btn-imprimer{
+  width:100%; min-height:48px; border-radius:var(--r); margin:4px 0 12px;
+  background:var(--carte); border:1px solid var(--bord); box-shadow:var(--ombre);
+  color:var(--texte); font-weight:600; font-size:15px;
+}
+body.mode-magasin .btn-imprimer{display:none}
+
+/* ---------- Calendrier mensuel ---------- */
+.nav-semaine .titre .picto-cal{font-size:13px;opacity:.7;margin-left:4px}
+.cal-tete{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.cal-tete .cal-titre{flex:1;text-align:center;font-weight:700;font-size:16px;text-transform:capitalize}
+.cal-tete button{
+  width:44px;height:44px;border-radius:var(--r-petit);
+  background:var(--fond);border:1px solid var(--bord);font-size:18px;color:var(--teal);
+}
+.cal-entetes{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:4px}
+.cal-entetes span{text-align:center;font-size:11px;font-weight:700;color:var(--texte-2)}
+.cal-grille{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-grille button{
+  position:relative; aspect-ratio:1; border-radius:12px; font-size:15px;
+  background:var(--fond); border:1px solid var(--bord); color:var(--texte);
+  display:flex; align-items:center; justify-content:center;
+}
+.cal-grille .creux{visibility:hidden}
+.cal-grille button.semaine{border-color:var(--gold);background:var(--teal-clair)}
+.cal-grille button.auj{background:var(--teal);color:#fff;font-weight:700;border-color:var(--teal)}
+.cal-grille button .pt{
+  position:absolute; bottom:5px; left:50%; transform:translateX(-50%);
+  width:5px; height:5px; border-radius:99px; background:var(--gold);
+}
+.cal-grille button.auj .pt{background:#fff}
+
+/* ---------- Impression (le dialogue iOS fait aussi office d'export PDF) ---------- */
+#zone-impression{display:none}
+@media print{
+  body > *{display:none !important}
+  body > #zone-impression{display:block !important}
+  body{background:#fff;padding:0}
+  #zone-impression{color:#000;font-size:12pt}
+  #zone-impression h1{font-size:17pt;margin:0 0 2pt}
+  #zone-impression .imp-date{color:#444;font-size:10pt;margin:0 0 12pt}
+  #zone-impression h2{
+    font-size:12pt;margin:10pt 0 4pt;padding-bottom:2pt;
+    border-bottom:1pt solid #000;text-transform:uppercase;letter-spacing:.5pt;
+  }
+  #zone-impression ul{list-style:none;margin:0;padding:0;columns:2;column-gap:24pt}
+  #zone-impression li{margin:3pt 0;break-inside:avoid;font-size:11pt}
+  #zone-impression li em{color:#444}
+  .imp-case{
+    display:inline-block;width:9pt;height:9pt;border:1pt solid #000;
+    border-radius:2pt;margin-right:6pt;vertical-align:-1pt;
+  }
+  #zone-impression table{width:100%;border-collapse:collapse;margin-top:8pt}
+  #zone-impression th,#zone-impression td{
+    border:1pt solid #000;padding:6pt 8pt;text-align:left;font-size:11pt;vertical-align:top;
+  }
+  #zone-impression th{background:#eee}
+  #zone-impression td.vide{color:#999}
+}
+
+/* ---------- Toasts ---------- */
+#toasts{
+  position:fixed; left:0; right:0; z-index:70;
+  bottom:calc(92px + env(safe-area-inset-bottom));
+  display:flex; flex-direction:column; align-items:center; gap:8px;
+  pointer-events:none; padding:0 16px;
+}
+.toast{
+  background:var(--navy); color:#fff; font-size:15px; font-weight:500;
+  padding:12px 18px; border-radius:99px; box-shadow:0 4px 18px rgba(0,0,0,.3);
+  display:flex; align-items:center; gap:12px; max-width:100%;
+  animation:monte .25s ease; pointer-events:auto;
+}
+.toast button{color:var(--gold);font-weight:700;font-size:15px;min-height:32px;padding:0 4px}
+.toast.ok{background:var(--teal)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">A</div>
+  <h1>ADIA Courses</h1>
+  <div class="compteur" id="compteur">0/0</div>
+  <button class="btn-reglages" id="btn-reglages" aria-label="Réglages">⚙️</button>
+</header>
+
+<main>
+  <!-- ================= Vue COURSES ================= -->
+  <section class="vue active" id="vue-courses">
+    <div class="rangee-actions">
+      <button class="btn-scan" id="btn-scan">📷 Scanner</button>
+      <button class="btn-coupe" id="btn-coupe">＋ À la coupe</button>
+    </div>
+    <div class="zone-saisie">
+      <input type="text" id="saisie-rapide" placeholder="Ajouter un article…"
+             autocomplete="off" autocorrect="off" autocapitalize="sentences" enterkeyhint="done">
+      <button class="btn-ajout-rapide" id="btn-ajout-rapide" aria-label="Ajouter">＋</button>
+      <div class="suggestions" id="suggestions"></div>
+    </div>
+    <div class="bloc-favoris">
+      <div class="favoris-tete">⭐ Favoris <button id="btn-edit-favoris" aria-label="Modifier les favoris">✏️</button></div>
+      <div class="grille-favoris" id="grille-favoris"></div>
+    </div>
+    <button class="btn-magasin" id="btn-magasin">🛍 Mode magasin</button>
+    <div id="liste-courses"></div>
+    <button class="btn-imprimer" id="btn-imprimer-courses">🖨 Imprimer / PDF</button>
+  </section>
+
+  <!-- ================= Vue MENUS ================= -->
+  <section class="vue" id="vue-menus">
+    <div class="nav-semaine">
+      <button id="sem-prec" aria-label="Semaine précédente">←</button>
+      <button class="titre" id="titre-semaine" aria-label="Ouvrir le calendrier"></button>
+      <button id="sem-suiv" aria-label="Semaine suivante">→</button>
+    </div>
+    <div id="liste-jours"></div>
+    <button class="btn-copier-semaine" id="btn-copier-semaine">📋 Copier vers la semaine prochaine</button>
+    <button class="btn-imprimer" id="btn-imprimer-menus">🖨 Imprimer / PDF</button>
+  </section>
+</main>
+
+<nav>
+  <button class="actif" data-vue="courses"><span class="ico">🛒</span>Courses</button>
+  <button data-vue="menus"><span class="ico">📅</span>Menus</button>
+</nav>
+
+<!-- Entrées de fichiers cachées -->
+<input type="file" id="entree-photo" accept="image/*" capture="environment" hidden>
+<input type="file" id="entree-import" accept="application/json,.json" hidden>
+
+<!-- Sortie du mode magasin -->
+<button class="btn-quitter-magasin" id="btn-quitter-magasin" hidden>✕ Quitter le mode magasin</button>
+
+<!-- Zone d'impression (remplie à la volée, visible seulement via @media print) -->
+<div id="zone-impression"></div>
+
+<!-- Feuille modale générique -->
+<div class="voile" id="voile"><div class="feuille" id="feuille"></div></div>
+
+<div id="toasts"></div>
+
+<script>
+/* ============================================================
+   ADIA Courses v1.6.0 — 100 % vanilla, hors-ligne sauf scan photo
+   ============================================================ */
+'use strict';
+
+const VERSION_APP = '1.6.0';
+const CLE_STOCKAGE = 'adia-courses-v1';
+const MODELE_IA = 'claude-sonnet-4-6';
+
+/* Rayons dans l'ordre d'un parcours réel de magasin */
+const RAYONS = [
+  ['Primeur','🥬'], ['Boucherie','🥩'], ['Poissonnerie','🐟'], ['Fromagerie','🧀'],
+  ['Traiteur','🥗'], ['Épicerie','🥫'], ['Petit-déjeuner','🥐'], ['Boissons','🥤'],
+  ['Surgelés','❄️'], ['Hygiène','🧴'], ['Maison','🏠']
+];
+const NOMS_RAYONS = RAYONS.map(r => r[0]);
+const RAYONS_COUPE = ['Boucherie','Fromagerie','Poissonnerie','Primeur','Traiteur'];
+const UNITES = ['g','kg','tranches','pièces'];
+
+/* Petit dictionnaire de catégorisation automatique (saisie manuelle sans IA) */
+const DICO = {
+  'Primeur':['tomate','salade','carotte','pomme de terre','patate','courgette','aubergine','poivron','oignon','ail','banane','pomme','poire','orange','citron','fraise','framboise','melon','pasteque','raisin','peche','abricot','avocat','concombre','champignon','brocoli','chou','epinard','poireau','haricot vert','herbe','persil','basilic','menthe','coriandre','echalote','kiwi','clementine','mandarine','endive','radis','celeri','fenouil','betterave','navet','potiron','courge','mangue','ananas','citron vert','salade verte','laitue','roquette','mache'],
+  'Boucherie':['poulet','boeuf','bœuf','steak','viande','porc','veau','agneau','saucisse','merguez','lardon','jambon cru','cote','entrecote','escalope','roti','hache','dinde','canard','lapin','chipolata','boudin'],
+  'Poissonnerie':['poisson','saumon','cabillaud','thon frais','crevette','moule','huitre','sole','dorade','bar','lieu','colin','sardine','maquereau','truite','gambas','coquille','saint-jacques','calamar'],
+  'Fromagerie':['fromage','camembert','comte','gruyere','emmental','brie','roquefort','chevre','mozzarella','parmesan','raclette','reblochon','feta','ricotta','mascarpone','cantal','tomme','beaufort','burrata'],
+  'Traiteur':['jambon','pate','terrine','rillette','olives','houmous','taboule','quiche','pizza fraiche','saumon fume','surimi','tarama','charcuterie','saucisson','chorizo','mortadelle','coppa'],
+  'Épicerie':['pate','riz','farine','sucre','sel','poivre','huile','vinaigre','moutarde','ketchup','mayonnaise','conserve','sauce tomate','lentille','pois chiche','semoule','quinoa','bouillon','epice','curry','paprika','cumin','soupe','biscuit apero','chips','cracker','gateau apero','tortilla','nouille','coulis','concentre','cornichon','capre','miel','levure','vanille','chocolat patissier','noix','amande','noisette','cacahuete','raisin sec'],
+  'Petit-déjeuner':['cafe','the','chocolat','cereale','confiture','pain','brioche','croissant','biscotte','pain de mie','muesli','granola','pate a tartiner','nutella','madeleine','biscuit','tartine','viennoiserie','chocolat en poudre','infusion','lait','yaourt','beurre','oeuf','creme fraiche','creme','compote','dessert','flan','mousse au chocolat','skyr','fromage blanc','petit suisse'],
+  'Boissons':['eau','jus','soda','coca','limonade','biere','vin','sirop','perrier','evian','orangina','ice tea','the glace','champagne','cidre','tonic'],
+  'Surgelés':['surgele','glace','frite','pizza','poisson pane','legume surgele','sorbet','batonnet','cordon bleu','nugget','epinard surgele'],
+  'Hygiène':['savon','shampoing','shampooing','dentifrice','brosse a dent','gel douche','deodorant','papier toilette','mouchoir','coton','rasoir','creme solaire','couche','lingette','serviette hygienique','coton tige'],
+  'Maison':['lessive','liquide vaisselle','eponge','essuie-tout','sopalin','sac poubelle','javel','nettoyant','aluminium','film etirable','papier cuisson','pile','ampoule','allumette','adoucissant','desodorisant']
+};
+
+/* ---------- État ---------- */
+let etat = {
+  version: 1,
+  apiKey: '',
+  articles: [],       // {id, nom, categorie, coche, quantite, unite, note, ts}
+  historique: {},     // norm -> {nom, categorie, freq}
+  plats: {},          // norm -> {nom, freq}
+  menus: {},            // 'AAAA-MM-JJ' -> {midi, soir}
+  ordreRayons: null,    // null = ordre par défaut ; sinon tableau de noms de rayons
+  favorisCourses: null, // null = pré-remplis au 1er lancement ; [{nom, categorie}]
+  favorisPlats: null    // null = pré-remplis au 1er lancement ; [nom]
+};
+
+/* Icônes par produit (détection automatique ; l'emoji du rayon sert de repli).
+   Tableau ordonné : les motifs les plus précis d'abord (« pomme de terre » avant « pomme »). */
+const EMOJIS_PRODUITS = [
+  ['pomme de terre','🥔'], ['patate','🥔'], ['pain de mie','🍞'], ['petit suisse','🍮'],
+  ['lait','🥛'], ['pain','🥖'], ['baguette','🥖'], ['oeuf','🥚'], ['beurre','🧈'],
+  ['yaourt','🍮'], ['skyr','🍮'], ['fromage blanc','🍮'], ['creme','🍶'],
+  ['cafe','☕'], ['the','🍵'], ['chocolat','🍫'], ['cereale','🥣'], ['muesli','🥣'],
+  ['confiture','🍯'], ['miel','🍯'], ['croissant','🥐'], ['brioche','🥐'], ['biscuit','🍪'],
+  ['fromage','🧀'], ['camembert','🧀'], ['comte','🧀'], ['gruyere','🧀'], ['emmental','🧀'],
+  ['mozzarella','🧀'], ['chevre','🧀'], ['raclette','🧀'], ['parmesan','🧀'],
+  ['jambon','🍖'], ['saucisson','🍖'], ['charcuterie','🍖'], ['lardon','🥓'], ['saucisse','🌭'],
+  ['poulet','🍗'], ['dinde','🍗'], ['canard','🍗'], ['boeuf','🥩'], ['steak','🥩'],
+  ['viande','🥩'], ['cote','🥩'], ['agneau','🥩'], ['veau','🥩'], ['porc','🥩'],
+  ['poisson','🐟'], ['saumon','🐟'], ['cabillaud','🐟'], ['thon','🐟'], ['sardine','🐟'],
+  ['crevette','🦐'], ['gambas','🦐'], ['moule','🦪'], ['huitre','🦪'],
+  ['tomate','🍅'], ['salade','🥬'], ['laitue','🥬'], ['epinard','🥬'], ['chou','🥬'],
+  ['pomme','🍎'], ['banane','🍌'], ['orange','🍊'], ['clementine','🍊'], ['mandarine','🍊'],
+  ['citron','🍋'], ['fraise','🍓'], ['framboise','🍓'], ['raisin','🍇'], ['poire','🍐'],
+  ['peche','🍑'], ['abricot','🍑'], ['melon','🍈'], ['pasteque','🍉'], ['kiwi','🥝'],
+  ['carotte','🥕'], ['oignon','🧅'], ['echalote','🧅'], ['ail','🧄'],
+  ['courgette','🥒'], ['concombre','🥒'], ['aubergine','🍆'], ['poivron','🫑'],
+  ['champignon','🍄'], ['brocoli','🥦'], ['avocat','🥑'], ['mais','🌽'],
+  ['pate','🍝'], ['nouille','🍜'], ['riz','🍚'], ['huile','🫒'], ['olive','🫒'],
+  ['sel','🧂'], ['poivre','🧂'], ['epice','🧂'], ['conserve','🥫'], ['sauce tomate','🥫'],
+  ['soupe','🍲'], ['lentille','🥫'], ['pois chiche','🥫'],
+  ['eau','💧'], ['jus','🧃'], ['soda','🥤'], ['coca','🥤'], ['limonade','🥤'],
+  ['biere','🍺'], ['vin','🍷'], ['champagne','🍾'], ['cidre','🍾'],
+  ['glace','🍨'], ['sorbet','🍨'], ['pizza','🍕'], ['frite','🍟'], ['surgele','❄️'],
+  ['savon','🧼'], ['gel douche','🧼'], ['shampoing','🧴'], ['shampooing','🧴'],
+  ['dentifrice','🪥'], ['brosse a dent','🪥'], ['papier toilette','🧻'], ['mouchoir','🧻'],
+  ['lessive','🧺'], ['eponge','🧽'], ['liquide vaisselle','🧽'], ['sac poubelle','🗑️'],
+  ['pile','🔋'], ['ampoule','💡']
+];
+function emojiProduit(nom){
+  const n = normaliser(nom);
+  for(const [motif, emoji] of EMOJIS_PRODUITS){
+    if(n === motif || n.includes(motif)) return emoji;
+  }
+  return null;
+}
+
+/* Boutons favoris pré-remplis au premier lancement — entièrement paramétrables ensuite */
+const FAVORIS_COURSES_DEFAUT = [
+  ['Lait','Petit-déjeuner'], ['Pain','Petit-déjeuner'], ['Œufs','Petit-déjeuner'],
+  ['Beurre','Petit-déjeuner'], ['Yaourts','Petit-déjeuner'], ['Café','Petit-déjeuner'],
+  ['Fromage','Fromagerie'], ['Jambon','Traiteur'], ['Poulet','Boucherie'],
+  ['Tomates','Primeur'], ['Salade','Primeur'], ['Pommes','Primeur'],
+  ['Bananes','Primeur'], ['Pâtes','Épicerie'], ['Riz','Épicerie'], ['Eau','Boissons']
+].map(([nom, categorie]) => ({nom, categorie}));
+const FAVORIS_PLATS_DEFAUT = [
+  'Pâtes bolognaise','Poulet rôti','Poisson & riz','Pizza','Omelette',
+  'Salade composée','Soupe de légumes','Lasagnes','Gratin de pâtes','Steak-frites'
+];
+function assurerFavoris(){
+  if(!Array.isArray(etat.favorisCourses)) etat.favorisCourses = FAVORIS_COURSES_DEFAUT.map(f => Object.assign({}, f));
+  if(!Array.isArray(etat.favorisPlats)) etat.favorisPlats = FAVORIS_PLATS_DEFAUT.slice();
+}
+
+/* Ordre effectif des rayons (personnalisable dans les Réglages) */
+function ordreCourant(){
+  const perso = Array.isArray(etat.ordreRayons)
+    ? etat.ordreRayons.filter(n => NOMS_RAYONS.includes(n)) : [];
+  if(!perso.length) return NOMS_RAYONS.slice();
+  NOMS_RAYONS.forEach(n => { if(!perso.includes(n)) perso.push(n); });  // rayons ajoutés par une mise à jour
+  return perso;
+}
+function rayonsOrdonnes(){
+  const emojis = Object.fromEntries(RAYONS);
+  return ordreCourant().map(n => [n, emojis[n]]);
+}
+let lundiAffiche = lundiDe(new Date());
+let suppressionEnCours = null;   // {article, minuteur} pour l'annulation
+
+/* ---------- Persistance ---------- */
+function charger(){
+  try{
+    const brut = localStorage.getItem(CLE_STOCKAGE);
+    if(brut){
+      const d = JSON.parse(brut);
+      if(d && typeof d === 'object'){ etat = Object.assign(etat, d); }
+    }
+  }catch(e){ /* stockage corrompu : on repart proprement */ }
+}
+function sauver(){
+  try{ localStorage.setItem(CLE_STOCKAGE, JSON.stringify(etat)); }
+  catch(e){ toast('⚠️ Stockage plein — export conseillé'); }
+}
+
+/* ---------- Utilitaires ---------- */
+const $ = id => document.getElementById(id);
+function echapper(s){
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+/* Normalisation : minuscules, sans accents, espaces réduits, pluriel simple retiré */
+function normaliser(s){
+  let n = String(s).toLowerCase()
+    .replace(/œ/g,'oe').replace(/æ/g,'ae')      // ligatures : « Œufs » → « oeufs »
+    .normalize('NFD').replace(/[̀-ͯ]/g,'')
+    .replace(/\s+/g,' ').trim();
+  n = n.split(' ').map(m => m.length > 3 ? m.replace(/[sx]$/,'') : m).join(' ');
+  return n;
+}
+function idUnique(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function lundiDe(d){
+  const x = new Date(d); x.setHours(12,0,0,0);
+  const j = (x.getDay() + 6) % 7;           // lundi = 0
+  x.setDate(x.getDate() - j);
+  return x;
+}
+function cleJour(d){
+  const m = String(d.getMonth()+1).padStart(2,'0');
+  const j = String(d.getDate()).padStart(2,'0');
+  return d.getFullYear() + '-' + m + '-' + j;
+}
+function categoriser(nom){
+  const n = normaliser(nom);
+  if(etat.historique[n]) return etat.historique[n].categorie;   // l'historique d'abord
+  for(const [rayon, mots] of Object.entries(DICO)){
+    for(const mot of mots){
+      if(n === mot || n.includes(mot)) return rayon;
+    }
+  }
+  return 'Épicerie';
+}
+function validerRayon(c){
+  if(NOMS_RAYONS.includes(c)) return c;
+  const n = normaliser(c || '');
+  const trouve = NOMS_RAYONS.find(r => normaliser(r) === n);
+  return trouve || 'Épicerie';
+}
+function toast(message, options){
+  options = options || {};
+  const el = document.createElement('div');
+  el.className = 'toast' + (options.ok ? ' ok' : '');
+  el.innerHTML = '<span>' + echapper(message) + '</span>';
+  if(options.action){
+    const b = document.createElement('button');
+    b.textContent = options.action;
+    b.addEventListener('click', () => { el.remove(); options.surAction && options.surAction(); });
+    el.appendChild(b);
+  }
+  $('toasts').appendChild(el);
+  setTimeout(() => el.remove(), options.duree || 2500);
+}
+
+/* ============================================================
+   COURSES — ajout, déduplication, rendu
+   ============================================================ */
+function ajouterArticle(nom, categorie, extras, silencieux){
+  nom = String(nom || '').trim();
+  if(!nom) return false;
+  const norm = normaliser(nom);
+
+  /* Déduplication — règle absolue */
+  const existant = etat.articles.find(a => normaliser(a.nom) === norm);
+  if(existant){
+    if(existant.coche){
+      existant.coche = false;            // déjà acheté → on le réactive
+      sauver(); rendreCourses();
+      toast('Déjà dans la liste — réactivé');
+    }else{
+      toast('Déjà dans la liste');
+    }
+    faireClignoter(existant.id);
+    return false;
+  }
+
+  const art = Object.assign({
+    id: idUnique(), nom: nom,
+    categorie: validerRayon(categorie || categoriser(nom)),
+    coche: false, quantite:'', unite:'', note:'', ts: Date.now()
+  }, extras || {});
+  etat.articles.push(art);
+
+  /* Historique de fréquence pour l'autocomplétion */
+  const h = etat.historique[norm] || {nom: nom, categorie: art.categorie, freq: 0};
+  h.freq++; h.nom = nom; h.categorie = art.categorie;
+  etat.historique[norm] = h;
+
+  sauver(); rendreCourses();
+  if(!silencieux){
+    toast('✓ Ajouté : ' + nom, {ok:true});
+    faireClignoter(art.id, false);   // retour visuel même si l'article est plus bas dans la page
+  }
+  return true;
+}
+function faireClignoter(id, defiler){
+  requestAnimationFrame(() => {
+    const el = document.querySelector('[data-id="' + id + '"]');
+    if(el){
+      if(defiler !== false) el.scrollIntoView({block:'nearest', behavior:'smooth'});
+      el.classList.remove('clignote'); void el.offsetWidth;
+      el.classList.add('clignote');
+    }
+  });
+}
+function rendreCourses(){
+  const zone = $('liste-courses');
+  const total = etat.articles.length;
+  const restants = etat.articles.filter(a => !a.coche).length;
+  $('compteur').textContent = restants + '/' + total;
+
+  if(!total){
+    zone.innerHTML = '<div class="liste-vide"><div class="g">🛒</div>Liste vide.<br>Scannez un produit ou tapez son nom ci-dessus.</div>';
+    return;
+  }
+  let html = '';
+  for(const [rayon, emoji] of rayonsOrdonnes()){
+    const arts = etat.articles.filter(a => a.categorie === rayon);
+    if(!arts.length) continue;
+    arts.sort((a,b) => (a.coche - b.coche) || (a.ts - b.ts));   // cochés en bas
+    html += '<div class="rayon"><h2>' + emoji + ' ' + echapper(rayon) +
+            '<span class="n">' + arts.length + '</span></h2><div class="cartes">';
+    for(const a of arts){
+      const qte = a.quantite ? '<span class="badge-qte">' + echapper(a.quantite + ' ' + a.unite) + '</span>' : '';
+      const note = a.note ? '<div class="note">' + echapper(a.note) + '</div>' : '';
+      html += '<div class="article' + (a.coche ? ' coche' : '') + '" data-id="' + a.id + '">' +
+              '<div class="case">' + (a.coche ? '✓' : '') + '</div>' +
+              '<div class="infos"><div class="nom">' + echapper(a.nom) + '</div>' + note + '</div>' +
+              qte + '</div>';
+    }
+    html += '</div></div>';
+  }
+  const nbCoches = total - restants;
+  if(nbCoches > 0){
+    html += '<button class="btn-vider" id="btn-vider">🗑 Vider les cochés (' + nbCoches + ')</button>';
+  }
+  zone.innerHTML = html;
+}
+
+/* Cocher (tap) + supprimer (appui long 500 ms) — délégation d'événements */
+(function(){
+  const zone = $('liste-courses');
+  let minuteurLong = null, longDeclenche = false, departY = 0;
+
+  zone.addEventListener('pointerdown', e => {
+    const el = e.target.closest('.article');
+    if(!el) return;
+    longDeclenche = false; departY = e.clientY;
+    minuteurLong = setTimeout(() => {
+      longDeclenche = true;
+      if(navigator.vibrate) navigator.vibrate(30);
+      supprimerArticle(el.dataset.id);
+    }, 500);
+  });
+  zone.addEventListener('pointermove', e => {
+    if(minuteurLong && Math.abs(e.clientY - departY) > 12){   // défilement → annule l'appui long
+      clearTimeout(minuteurLong); minuteurLong = null;
+    }
+  });
+  ['pointerup','pointercancel'].forEach(ev => zone.addEventListener(ev, () => {
+    clearTimeout(minuteurLong); minuteurLong = null;
+  }));
+  zone.addEventListener('contextmenu', e => { if(e.target.closest('.article')) e.preventDefault(); });
+
+  zone.addEventListener('click', e => {
+    if(longDeclenche){ longDeclenche = false; return; }
+    if(e.target.id === 'btn-vider'){
+      if(confirm('Retirer tous les articles cochés ?')){
+        etat.articles = etat.articles.filter(a => !a.coche);
+        sauver(); rendreCourses();
+      }
+      return;
+    }
+    const el = e.target.closest('.article');
+    if(!el) return;
+    const art = etat.articles.find(a => a.id === el.dataset.id);
+    if(!art) return;
+    art.coche = !art.coche;
+    el.classList.toggle('coche', art.coche);      // retour visuel immédiat…
+    el.querySelector('.case').textContent = art.coche ? '✓' : '';
+    sauver();
+    setTimeout(rendreCourses, 320);               // …puis glissement doux vers le bas du rayon
+  });
+})();
+
+function supprimerArticle(id){
+  const i = etat.articles.findIndex(a => a.id === id);
+  if(i < 0) return;
+  const art = etat.articles[i];
+  etat.articles.splice(i, 1);
+  sauver(); rendreCourses();
+  if(suppressionEnCours) clearTimeout(suppressionEnCours.minuteur);
+  suppressionEnCours = { article: art, minuteur: setTimeout(() => suppressionEnCours = null, 4200) };
+  toast('Supprimé : ' + art.nom, {
+    action: 'Annuler', duree: 4000,
+    surAction: () => {
+      if(suppressionEnCours && suppressionEnCours.article.id === art.id){
+        etat.articles.push(suppressionEnCours.article);
+        suppressionEnCours = null;
+        sauver(); rendreCourses();
+      }
+    }
+  });
+}
+
+/* ---------- Saisie rapide + autocomplétion ---------- */
+(function(){
+  const champ = $('saisie-rapide');
+  const zoneSug = $('suggestions');
+
+  function suggerer(){
+    const q = normaliser(champ.value);
+    zoneSug.innerHTML = '';
+    if(q.length < 1) return;
+    const dansListe = new Set(etat.articles.map(a => normaliser(a.nom)));
+    Object.entries(etat.historique)
+      .filter(([n]) => n.startsWith(q) && !dansListe.has(n))
+      .sort((a,b) => b[1].freq - a[1].freq)     // tri par fréquence d'achat
+      .slice(0,6)
+      .forEach(([n, h]) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = h.nom;
+        b.addEventListener('click', () => {
+          ajouterArticle(h.nom, h.categorie);
+          champ.value = ''; zoneSug.innerHTML = ''; champ.focus();
+        });
+        zoneSug.appendChild(b);
+      });
+  }
+  function valider(){
+    if(!champ.value.trim()) return;
+    ajouterArticle(champ.value);
+    champ.value = ''; zoneSug.innerHTML = '';
+    champ.focus();                               // saisie en rafale
+  }
+  champ.addEventListener('input', suggerer);
+  champ.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); valider(); } });
+  $('btn-ajout-rapide').addEventListener('click', valider);
+})();
+
+/* ============================================================
+   BOUTONS FAVORIS — courses (paramétrables : ✏️ puis × ou ＋)
+   ============================================================ */
+let editionFavoris = false;
+function rendreFavoris(){
+  const emojisRayons = Object.fromEntries(RAYONS);
+  let html = '';
+  etat.favorisCourses.forEach((f, i) => {
+    /* Icône : celle choisie par l'utilisateur, sinon celle du produit, sinon celle du rayon */
+    const icone = f.emoji || emojiProduit(f.nom) || emojisRayons[f.categorie] || '🛒';
+    html += '<button class="fav' + (editionFavoris ? ' suppr' : '') + '" data-i="' + i + '">' +
+            (editionFavoris ? '<span class="croix">×</span>' : '') +
+            '<span class="fe">' + icone + '</span>' + echapper(f.nom) +
+            '</button>';
+  });
+  if(editionFavoris) html += '<button class="fav ajout" data-ajout>＋ Bouton</button>';
+  else if(!etat.favorisCourses.length) html = '<button class="fav ajout" data-ajout>＋ Créer un bouton</button>';
+  $('grille-favoris').innerHTML = html;
+  $('btn-edit-favoris').textContent = editionFavoris ? 'OK' : '✏️';
+}
+$('btn-edit-favoris').addEventListener('click', () => {
+  editionFavoris = !editionFavoris;
+  rendreFavoris();
+});
+$('grille-favoris').addEventListener('click', e => {
+  const btn = e.target.closest('button');
+  if(!btn) return;
+  if(btn.hasAttribute('data-ajout')){ ouvrirAjoutFavori(); return; }
+  const i = Number(btn.dataset.i);
+  const f = etat.favorisCourses[i];
+  if(!f) return;
+  if(editionFavoris){
+    etat.favorisCourses.splice(i, 1);        // en édition : un tap retire le bouton
+    sauver(); rendreFavoris();
+  }else{
+    ajouterArticle(f.nom, f.categorie);      // un seul tap = ajouté au bon rayon
+  }
+});
+function ouvrirAjoutFavori(){
+  ouvrirFeuille(
+    '<h3>⭐ Nouveau bouton</h3>' +
+    '<div class="champ"><label>Produit</label>' +
+    '<input type="text" id="fav-nom" placeholder="Lait, croquettes chat…" autocapitalize="sentences"></div>' +
+    '<div class="champ"><label>Rayon</label><select id="fav-rayon">' +
+    '<option value="">Automatique</option>' +
+    NOMS_RAYONS.map(r => '<option>' + r + '</option>').join('') + '</select></div>' +
+    '<div class="champ"><label>Icône (facultatif — détectée sinon)</label>' +
+    '<input type="text" id="fav-emoji" maxlength="4" placeholder="🧀" style="width:90px;text-align:center"></div>' +
+    '<div class="rangee-boutons">' +
+    '<button class="btn-creux" data-fermer>Annuler</button>' +
+    '<button class="btn-plein" id="fav-valider">Créer le bouton</button></div>'
+  );
+  $('fav-nom').focus();
+  $('fav-valider').addEventListener('click', () => {
+    const nom = $('fav-nom').value.trim();
+    if(!nom){ $('fav-nom').focus(); return; }
+    const norme = normaliser(nom);
+    if(etat.favorisCourses.some(f => normaliser(f.nom) === norme)){
+      toast('Ce bouton existe déjà'); return;
+    }
+    const fav = { nom: nom, categorie: $('fav-rayon').value || categoriser(nom) };
+    const emoji = $('fav-emoji').value.trim();
+    if(emoji) fav.emoji = emoji;
+    etat.favorisCourses.push(fav);
+    sauver(); fermerFeuille(); rendreFavoris();
+  });
+}
+
+/* ============================================================
+   SCANNER PHOTO → Claude (vision)
+   ============================================================ */
+$('btn-scan').addEventListener('click', () => {
+  if(!etat.apiKey){
+    /* Pas de clé → on bascule sans bloquer : focus sur la saisie texte */
+    $('saisie-rapide').focus();
+    toast('Ajoutez une clé API (⚙️) pour activer le scan');
+    return;
+  }
+  $('entree-photo').value = '';
+  $('entree-photo').click();
+});
+
+$('entree-photo').addEventListener('change', async e => {
+  const fichier = e.target.files && e.target.files[0];
+  if(!fichier) return;
+  const btn = $('btn-scan');
+  btn.classList.add('occupe'); btn.textContent = '🔎 Analyse…';
+  try{
+    const base64 = await redimensionner(fichier, 1024, 0.8);
+    const reponse = await appelIA(
+      'Tu identifies un produit alimentaire ou ménager sur une photo prise en magasin ou à la maison. ' +
+      'Réponds UNIQUEMENT ce JSON, sans backticks ni commentaire : ' +
+      '{ "nom": "string", "categorie": "string", "confiance": 0.0 } ' +
+      'nom : nom court du produit en français (ex. "Tomates", "Lait demi-écrémé"). ' +
+      'categorie : exactement l\'une de : ' + NOMS_RAYONS.join(', ') + '. ' +
+      'confiance : entre 0 et 1.',
+      [
+        { type:'image', source:{ type:'base64', media_type:'image/jpeg', data: base64 } },
+        { type:'text', text:'Quel est ce produit ?' }
+      ],
+      200
+    );
+    const res = extraireJSON(reponse);
+    if(!res || !res.nom) throw new Error('reponse-invalide');
+    res.categorie = validerRayon(res.categorie);
+    if(Number(res.confiance) >= 0.7){
+      ajouterArticle(res.nom, res.categorie);
+    }else{
+      ouvrirConfirmationScan(res);
+    }
+  }catch(err){
+    /* Échec réseau / API → bascule immédiate et silencieuse vers la saisie texte */
+    $('saisie-rapide').focus();
+  }finally{
+    btn.classList.remove('occupe'); btn.textContent = '📷 Scanner';
+  }
+});
+
+/* Redimensionne côté client (max px sur le grand côté) AVANT l'encodage base64 */
+function redimensionner(fichier, maxPx, qualite){
+  return new Promise((resoudre, rejeter) => {
+    const url = URL.createObjectURL(fichier);
+    const img = new Image();
+    img.onload = () => {
+      try{
+        let { width:l, height:h } = img;
+        const ratio = Math.min(1, maxPx / Math.max(l, h));
+        l = Math.round(l * ratio); h = Math.round(h * ratio);
+        const c = document.createElement('canvas');
+        c.width = l; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, l, h);
+        const dataUrl = c.toDataURL('image/jpeg', qualite);
+        URL.revokeObjectURL(url);
+        resoudre(dataUrl.split(',')[1]);
+      }catch(e){ URL.revokeObjectURL(url); rejeter(e); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rejeter(new Error('image')); };
+    img.src = url;
+  });
+}
+
+/* Appel API Anthropic — direct depuis Safari (en-tête navigateur dédié) */
+async function appelIA(systeme, contenuUtilisateur, maxTokens){
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'x-api-key': etat.apiKey,
+      'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true'
+    },
+    body: JSON.stringify({
+      model: MODELE_IA,
+      max_tokens: maxTokens || 300,
+      system: systeme,
+      messages: [{ role:'user', content: contenuUtilisateur }]
+    })
+  });
+  if(!r.ok) throw new Error('api-' + r.status);
+  const d = await r.json();
+  const bloc = (d.content || []).find(b => b.type === 'text');
+  return bloc ? bloc.text : '';
+}
+
+/* Extraction JSON tolérante (retire d'éventuels ```...``` et texte parasite) */
+function extraireJSON(texte){
+  try{ return JSON.parse(texte); }catch(e){}
+  const t = String(texte).replace(/```[a-z]*\n?/gi,'').replace(/```/g,'');
+  const debObj = t.indexOf('{'), debTab = t.indexOf('[');
+  let deb, fin;
+  if(debTab >= 0 && (debObj < 0 || debTab < debObj)){ deb = debTab; fin = t.lastIndexOf(']'); }
+  else { deb = debObj; fin = t.lastIndexOf('}'); }
+  if(deb < 0 || fin <= deb) return null;
+  try{ return JSON.parse(t.slice(deb, fin + 1)); }catch(e){ return null; }
+}
+
+/* Mini-fiche de confirmation (confiance < 0.7) */
+function ouvrirConfirmationScan(res){
+  ouvrirFeuille(
+    '<h3>🔎 Est-ce bien cela ?</h3>' +
+    '<div class="champ"><label>Nom du produit</label>' +
+    '<input type="text" id="scan-nom" value="' + echapper(res.nom) + '"></div>' +
+    '<div class="champ"><label>Rayon</label><select id="scan-rayon">' +
+    NOMS_RAYONS.map(r => '<option' + (r === res.categorie ? ' selected' : '') + '>' + r + '</option>').join('') +
+    '</select></div>' +
+    '<div class="rangee-boutons">' +
+    '<button class="btn-creux" data-fermer>Annuler</button>' +
+    '<button class="btn-plein" id="scan-valider">Ajouter</button></div>'
+  );
+  $('scan-valider').addEventListener('click', () => {
+    const nom = $('scan-nom').value.trim();
+    if(!nom) return;
+    fermerFeuille();
+    ajouterArticle(nom, $('scan-rayon').value);
+  });
+}
+
+/* ============================================================
+   PRODUITS À LA COUPE
+   ============================================================ */
+$('btn-coupe').addEventListener('click', () => {
+  ouvrirFeuille(
+    '<h3>🥩 Produit à la coupe</h3>' +
+    '<div class="champ"><label>Produit</label>' +
+    '<input type="text" id="coupe-nom" placeholder="Côte de bœuf, comté…" autocapitalize="sentences"></div>' +
+    '<div class="champ"><label>Rayon</label><select id="coupe-rayon">' +
+    RAYONS_COUPE.map(r => '<option>' + r + '</option>').join('') + '</select></div>' +
+    '<div class="champ"><label>Quantité</label><div class="double">' +
+    '<input type="text" inputmode="decimal" id="coupe-qte" placeholder="500">' +
+    '<select id="coupe-unite">' + UNITES.map(u => '<option>' + u + '</option>').join('') + '</select>' +
+    '</div></div>' +
+    '<div class="champ"><label>Note (facultatif)</label>' +
+    '<input type="text" id="coupe-note" placeholder="épaisse, bien affiné…"></div>' +
+    '<div class="rangee-boutons">' +
+    '<button class="btn-creux" data-fermer>Annuler</button>' +
+    '<button class="btn-plein" id="coupe-valider">Ajouter</button></div>'
+  );
+  $('coupe-nom').focus();
+  $('coupe-valider').addEventListener('click', () => {
+    const nom = $('coupe-nom').value.trim();
+    if(!nom){ $('coupe-nom').focus(); return; }
+    const extras = {
+      quantite: $('coupe-qte').value.trim(),
+      unite: $('coupe-unite').value,
+      note: $('coupe-note').value.trim()
+    };
+    fermerFeuille();
+    ajouterArticle(nom, $('coupe-rayon').value, extras);
+  });
+});
+
+/* ============================================================
+   MENUS DE LA SEMAINE
+   ============================================================ */
+const JOURS_FR = ['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const MOIS_FR = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+
+function rendreMenus(){
+  const aujourdhui = cleJour(new Date());
+  const fin = new Date(lundiAffiche); fin.setDate(fin.getDate() + 6);
+  const memeSemaine = cleJour(lundiDe(new Date())) === cleJour(lundiAffiche);
+  $('titre-semaine').innerHTML =
+    '<strong>' + (memeSemaine ? 'Cette semaine' : 'Semaine du ' + lundiAffiche.getDate() + ' ' + MOIS_FR[lundiAffiche.getMonth()]) +
+    '<span class="picto-cal">📅</span></strong>' +
+    '<small>' + lundiAffiche.getDate() + ' ' + MOIS_FR[lundiAffiche.getMonth()] + ' → ' + fin.getDate() + ' ' + MOIS_FR[fin.getMonth()] + '</small>';
+
+  let html = '';
+  for(let i = 0; i < 7; i++){
+    const d = new Date(lundiAffiche); d.setDate(d.getDate() + i);
+    const cle = cleJour(d);
+    const menu = etat.menus[cle] || {midi:'', soir:''};
+    const estAuj = cle === aujourdhui;
+    html += '<div class="jour' + (estAuj ? ' aujourdhui' : '') + '">' +
+            '<div class="tete"><span>' + JOURS_FR[i] + ' ' + d.getDate() + '</span>' + (estAuj ? '<span>aujourd’hui</span>' : '') + '</div>' +
+            creneauHTML(cle, 'midi', menu.midi) + creneauHTML(cle, 'soir', menu.soir) +
+            '</div>';
+  }
+  $('liste-jours').innerHTML = html;
+}
+function creneauHTML(cle, quand, plat){
+  return '<div class="creneau" data-cle="' + cle + '" data-quand="' + quand + '">' +
+         '<span class="quand">' + (quand === 'midi' ? 'Midi' : 'Soir') + '</span>' +
+         '<span class="plat' + (plat ? '' : ' vide') + '">' + (plat ? echapper(plat) : 'Ajouter un plat…') + '</span>' +
+         (plat ? '<button class="btn-ingredients" data-ingr>🛒 Ingrédients</button>' : '') +
+         '</div>';
+}
+$('sem-prec').addEventListener('click', () => { lundiAffiche.setDate(lundiAffiche.getDate() - 7); rendreMenus(); });
+$('sem-suiv').addEventListener('click', () => { lundiAffiche.setDate(lundiAffiche.getDate() + 7); rendreMenus(); });
+
+$('liste-jours').addEventListener('click', e => {
+  const creneau = e.target.closest('.creneau');
+  if(!creneau) return;
+  const cle = creneau.dataset.cle, quand = creneau.dataset.quand;
+  const menu = etat.menus[cle] || {midi:'', soir:''};
+  if(e.target.closest('[data-ingr]')){
+    proposerIngredients(menu[quand]);
+  }else{
+    ouvrirEditionPlat(cle, quand, menu[quand]);
+  }
+});
+
+function ouvrirEditionPlat(cle, quand, platActuel){
+  let editionPlats = false;
+  ouvrirFeuille(
+    '<h3>🍽 ' + (quand === 'midi' ? 'Midi' : 'Soir') + '</h3>' +
+    '<div class="favoris-tete">⭐ Plats favoris <button id="edit-fav-plats" aria-label="Modifier">✏️</button></div>' +
+    '<div class="grille-favoris" id="grille-fav-plats"></div>' +
+    '<div class="champ" style="margin-top:14px"><label>Ou saisir un plat</label>' +
+    '<input type="text" id="plat-nom" value="' + echapper(platActuel || '') + '" placeholder="Lasagnes, gratin…" autocapitalize="sentences"></div>' +
+    '<div class="suggestions" id="plat-suggestions"></div>' +
+    '<div class="rangee-boutons">' +
+    (platActuel ? '<button class="btn-creux" id="plat-effacer">Effacer</button>' : '<button class="btn-creux" data-fermer>Annuler</button>') +
+    '<button class="btn-plein" id="plat-valider">Enregistrer</button></div>'
+  );
+  const champ = $('plat-nom');
+  const zoneSug = $('plat-suggestions');
+
+  /* Boutons de plats favoris : un tap = plat enregistré, feuille refermée */
+  function rendreFavPlats(){
+    let html = '';
+    etat.favorisPlats.forEach((p, i) => {
+      html += '<button class="fav' + (editionPlats ? ' suppr' : '') + '" data-i="' + i + '">' +
+              (editionPlats ? '<span class="croix">×</span>' : '') + echapper(p) + '</button>';
+    });
+    if(editionPlats) html += '<button class="fav ajout" data-ajout>＋ Le plat saisi</button>';
+    $('grille-fav-plats').innerHTML = html;
+    $('edit-fav-plats').textContent = editionPlats ? 'OK' : '✏️';
+  }
+  rendreFavPlats();
+  $('edit-fav-plats').addEventListener('click', () => { editionPlats = !editionPlats; rendreFavPlats(); });
+  $('grille-fav-plats').addEventListener('click', e => {
+    const btn = e.target.closest('button');
+    if(!btn) return;
+    if(btn.hasAttribute('data-ajout')){
+      const nom = champ.value.trim();
+      if(!nom){ toast('Saisissez d\'abord le plat ci-dessous'); champ.focus(); return; }
+      if(etat.favorisPlats.some(p => normaliser(p) === normaliser(nom))){ toast('Ce plat est déjà en favori'); return; }
+      etat.favorisPlats.push(nom);
+      sauver(); rendreFavPlats();
+      return;
+    }
+    const i = Number(btn.dataset.i);
+    if(editionPlats){
+      etat.favorisPlats.splice(i, 1);
+      sauver(); rendreFavPlats();
+    }else{
+      enregistrer(etat.favorisPlats[i]);       // 1 tap = plat posé sur le créneau
+    }
+  });
+  function suggererPlats(){
+    const q = normaliser(champ.value);
+    zoneSug.innerHTML = '';
+    Object.entries(etat.plats)
+      .filter(([n]) => !q || n.includes(q))
+      .sort((a,b) => b[1].freq - a[1].freq)
+      .slice(0,6)
+      .forEach(([n, p]) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.textContent = p.nom;
+        b.addEventListener('click', () => { champ.value = p.nom; zoneSug.innerHTML = ''; });
+        zoneSug.appendChild(b);
+      });
+  }
+  suggererPlats();
+  champ.addEventListener('input', suggererPlats);
+  /* Pas d'auto-focus ici : le clavier iOS masquerait les boutons de plats favoris */
+
+  function enregistrer(valeur){
+    const menu = etat.menus[cle] || {midi:'', soir:''};
+    menu[quand] = valeur;
+    etat.menus[cle] = menu;
+    if(valeur){
+      const n = normaliser(valeur);
+      const p = etat.plats[n] || {nom: valeur, freq: 0};
+      p.freq++; p.nom = valeur;
+      etat.plats[n] = p;
+    }
+    sauver(); fermerFeuille(); rendreMenus();
+  }
+  $('plat-valider').addEventListener('click', () => enregistrer(champ.value.trim()));
+  champ.addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); enregistrer(champ.value.trim()); } });
+  const btnEff = $('plat-effacer');
+  if(btnEff) btnEff.addEventListener('click', () => enregistrer(''));
+}
+
+/* ---------- Ingrédients d'un plat ---------- */
+async function proposerIngredients(plat){
+  if(!plat) return;
+  if(!etat.apiKey){
+    /* Sans API : ajout manuel classique */
+    basculerVue('courses');
+    $('saisie-rapide').focus();
+    toast('Ajoutez les ingrédients de « ' + plat + ' » à la main');
+    return;
+  }
+  ouvrirFeuille('<h3>🛒 Ingrédients</h3><p class="info-reglages">Recherche des ingrédients de « ' + echapper(plat) + ' »…</p>');
+  try{
+    const reponse = await appelIA(
+      'Tu listes les ingrédients à acheter pour un plat familial (4 personnes). ' +
+      'Réponds UNIQUEMENT ce JSON, sans backticks ni commentaire : ' +
+      '[{ "nom": "string", "categorie": "string", "quantite": "string" }] ' +
+      'categorie : exactement l\'une de : ' + NOMS_RAYONS.join(', ') + '. ' +
+      'quantite : courte, ex. "500 g", "2", "1 boîte". ' +
+      'Ignore le sel, le poivre, l\'huile et les basiques que tout le monde a déjà.',
+      'Ingrédients pour : ' + plat,
+      700
+    );
+    const liste = extraireJSON(reponse);
+    if(!Array.isArray(liste) || !liste.length) throw new Error('liste-vide');
+    ouvrirSelectionIngredients(plat, liste);
+  }catch(err){
+    fermerFeuille();
+    basculerVue('courses');
+    $('saisie-rapide').focus();
+    toast('IA indisponible — ajout manuel');
+  }
+}
+function ouvrirSelectionIngredients(plat, liste){
+  liste = liste.filter(i => i && i.nom).slice(0, 25);
+  let html = '<h3>🛒 ' + echapper(plat) + '</h3><div id="lignes-ingredients">';
+  liste.forEach((ing, i) => {
+    html += '<div class="ligne-ingredient choisi" data-i="' + i + '">' +
+            '<div class="case">✓</div>' +
+            '<div class="li-nom">' + echapper(ing.nom) +
+            (ing.quantite ? ' <span class="li-qte">· ' + echapper(ing.quantite) + '</span>' : '') +
+            '</div></div>';
+  });
+  html += '</div><div class="rangee-boutons">' +
+          '<button class="btn-creux" data-fermer>Annuler</button>' +
+          '<button class="btn-plein" id="ingr-valider">Ajouter à la liste</button></div>';
+  ouvrirFeuille(html);
+
+  $('lignes-ingredients').addEventListener('click', e => {
+    const ligne = e.target.closest('.ligne-ingredient');
+    if(!ligne) return;
+    ligne.classList.toggle('choisi');
+    ligne.querySelector('.case').textContent = ligne.classList.contains('choisi') ? '✓' : '';
+  });
+  $('ingr-valider').addEventListener('click', () => {
+    let ajoutes = 0, doublons = 0;
+    document.querySelectorAll('#lignes-ingredients .ligne-ingredient.choisi').forEach(ligne => {
+      const ing = liste[Number(ligne.dataset.i)];
+      const norme = normaliser(ing.nom);
+      if(etat.articles.some(a => normaliser(a.nom) === norme && !a.coche)){ doublons++; return; }
+      if(ajouterArticle(ing.nom, ing.categorie, {note: ing.quantite || ''}, true)) ajoutes++;
+      else doublons++;
+    });
+    fermerFeuille();
+    let msg = '✓ ' + ajoutes + ' ingrédient' + (ajoutes > 1 ? 's' : '') + ' ajouté' + (ajoutes > 1 ? 's' : '');
+    if(doublons) msg += ' · ' + doublons + ' déjà présent' + (doublons > 1 ? 's' : '');
+    toast(msg, {ok:true, duree:3000});
+  });
+}
+
+/* ---------- Copier la semaine ---------- */
+$('btn-copier-semaine').addEventListener('click', () => {
+  if(!confirm('Copier tous les menus de cette semaine vers la semaine prochaine ?')) return;
+  let copies = 0;
+  for(let i = 0; i < 7; i++){
+    const d = new Date(lundiAffiche); d.setDate(d.getDate() + i);
+    const src = etat.menus[cleJour(d)];
+    if(!src || (!src.midi && !src.soir)) continue;
+    const d2 = new Date(d); d2.setDate(d2.getDate() + 7);
+    etat.menus[cleJour(d2)] = { midi: src.midi, soir: src.soir };
+    copies++;
+  }
+  sauver();
+  lundiAffiche.setDate(lundiAffiche.getDate() + 7);
+  rendreMenus();
+  toast(copies ? '✓ Semaine copiée' : 'Rien à copier', {ok: !!copies});
+});
+
+/* ============================================================
+   IMPRESSION / PDF — le dialogue d'impression iOS permet aussi
+   « Enregistrer en PDF » (bouton Partager), sans dépendance externe
+   ============================================================ */
+function dateLisible(d){
+  try{
+    return d.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  }catch(e){
+    return cleJour(d);
+  }
+}
+/* Constructeurs séparés du déclenchement : rendus testables et réutilisables */
+function construireImpressionCourses(){
+  let corps = '', nb = 0;
+  for(const [rayon, emoji] of rayonsOrdonnes()){
+    const arts = etat.articles.filter(a => a.categorie === rayon && !a.coche);
+    if(!arts.length) continue;
+    corps += '<h2>' + emoji + ' ' + echapper(rayon) + '</h2><ul>';
+    arts.forEach(a => {
+      nb++;
+      corps += '<li><span class="imp-case"></span>' + echapper(a.nom);
+      if(a.quantite) corps += ' — ' + echapper(a.quantite + ' ' + a.unite);
+      if(a.note) corps += ' <em>(' + echapper(a.note) + ')</em>';
+      corps += '</li>';
+    });
+    corps += '</ul>';
+  }
+  if(!nb) return null;
+  return '<h1>🛒 Liste de courses</h1>' +
+         '<p class="imp-date">' + dateLisible(new Date()) + ' · ' + nb + ' article' + (nb > 1 ? 's' : '') + '</p>' +
+         corps;
+}
+function construireImpressionMenus(){
+  const fin = new Date(lundiAffiche); fin.setDate(fin.getDate() + 6);
+  let lignes = '', nb = 0;
+  for(let i = 0; i < 7; i++){
+    const d = new Date(lundiAffiche); d.setDate(d.getDate() + i);
+    const menu = etat.menus[cleJour(d)] || {midi:'', soir:''};
+    if(menu.midi) nb++; if(menu.soir) nb++;
+    lignes += '<tr><th>' + JOURS_FR[i] + ' ' + d.getDate() + '</th>' +
+              '<td' + (menu.midi ? '>' + echapper(menu.midi) : ' class="vide">—') + '</td>' +
+              '<td' + (menu.soir ? '>' + echapper(menu.soir) : ' class="vide">—') + '</td></tr>';
+  }
+  if(!nb) return null;
+  return '<h1>📅 Menus de la semaine</h1>' +
+         '<p class="imp-date">Du ' + lundiAffiche.getDate() + ' ' + MOIS_FR[lundiAffiche.getMonth()] +
+         ' au ' + fin.getDate() + ' ' + MOIS_FR[fin.getMonth()] + ' ' + fin.getFullYear() + '</p>' +
+         '<table><tr><th></th><th>Midi</th><th>Soir</th></tr>' + lignes + '</table>';
+}
+function imprimer(html, messageVide){
+  if(!html){ toast(messageVide); return; }
+  $('zone-impression').innerHTML = html;
+  window.print();
+}
+$('btn-imprimer-courses').addEventListener('click', () =>
+  imprimer(construireImpressionCourses(), 'Rien à imprimer — tout est coché ou la liste est vide'));
+$('btn-imprimer-menus').addEventListener('click', () =>
+  imprimer(construireImpressionMenus(), 'Aucun menu cette semaine'));
+
+/* ============================================================
+   CALENDRIER MENSUEL — tap sur le titre de la semaine
+   ============================================================ */
+const MOIS_LONGS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+let moisCalendrier = null;   // Date au 1er du mois affiché
+
+function ouvrirCalendrier(){
+  moisCalendrier = new Date(lundiAffiche.getFullYear(), lundiAffiche.getMonth(), 1);
+  renduCalendrier();
+}
+function renduCalendrier(){
+  const an = moisCalendrier.getFullYear(), mois = moisCalendrier.getMonth();
+  const decalage = (new Date(an, mois, 1).getDay() + 6) % 7;   // lundi = 0
+  const nbJours = new Date(an, mois + 1, 0).getDate();
+  const cleAuj = cleJour(new Date());
+  const cleSemaine = cleJour(lundiAffiche);
+
+  let cellules = '';
+  for(let v = 0; v < decalage; v++) cellules += '<button class="creux" disabled></button>';
+  for(let j = 1; j <= nbJours; j++){
+    const d = new Date(an, mois, j, 12);
+    const cle = cleJour(d);
+    const menu = etat.menus[cle];
+    const aMenu = !!(menu && (menu.midi || menu.soir));
+    const classes = [];
+    if(cle === cleAuj) classes.push('auj');
+    if(cleJour(lundiDe(d)) === cleSemaine) classes.push('semaine');
+    cellules += '<button class="' + classes.join(' ') + '" data-jour="' + cle + '">' + j +
+                (aMenu ? '<span class="pt"></span>' : '') + '</button>';
+  }
+
+  ouvrirFeuille(
+    '<h3>📅 Calendrier</h3>' +
+    '<div class="cal-tete">' +
+    '<button id="cal-prec" aria-label="Mois précédent">←</button>' +
+    '<div class="cal-titre">' + MOIS_LONGS[mois] + ' ' + an + '</div>' +
+    '<button id="cal-suiv" aria-label="Mois suivant">→</button></div>' +
+    '<div class="cal-entetes"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>' +
+    '<div class="cal-grille" id="cal-grille">' + cellules + '</div>' +
+    '<div class="rangee-boutons">' +
+    '<button class="btn-creux" id="cal-aujourdhui">Aujourd\'hui</button>' +
+    '<button class="btn-plein" data-fermer>Fermer</button></div>'
+  );
+
+  $('cal-prec').addEventListener('click', () => { moisCalendrier.setMonth(moisCalendrier.getMonth() - 1); renduCalendrier(); });
+  $('cal-suiv').addEventListener('click', () => { moisCalendrier.setMonth(moisCalendrier.getMonth() + 1); renduCalendrier(); });
+  $('cal-aujourdhui').addEventListener('click', () => {
+    lundiAffiche = lundiDe(new Date());
+    fermerFeuille(); rendreMenus();
+  });
+  $('cal-grille').addEventListener('click', e => {
+    const btn = e.target.closest('[data-jour]');
+    if(!btn) return;
+    const [a, m, j] = btn.dataset.jour.split('-').map(Number);
+    lundiAffiche = lundiDe(new Date(a, m - 1, j, 12));
+    fermerFeuille(); rendreMenus();
+  });
+}
+$('titre-semaine').addEventListener('click', ouvrirCalendrier);
+
+/* ============================================================
+   RÉGLAGES
+   ============================================================ */
+$('btn-reglages').addEventListener('click', () => {
+  ouvrirFeuille(
+    '<h3>⚙️ Réglages</h3>' +
+    '<div class="champ"><label>Clé API Anthropic (scan photo & ingrédients)</label>' +
+    '<input type="password" id="reg-cle" value="' + echapper(etat.apiKey) + '" placeholder="sk-ant-…" autocomplete="off">' +
+    '</div>' +
+    '<div class="rangee-boutons" style="margin-top:0">' +
+    '<button class="btn-creux" id="reg-verifier">Vérifier</button>' +
+    '<button class="btn-plein" id="reg-sauver-cle">Enregistrer la clé</button></div>' +
+    '<p class="info-reglages">Sans clé, l\'application reste 100 % fonctionnelle en saisie manuelle.</p>' +
+    '<div class="rangee-boutons">' +
+    '<button class="btn-plein navy" id="reg-partager">📤 Partager la liste</button></div>' +
+    '<p class="info-reglages">Envoyez la liste à votre binôme (AirDrop, WhatsApp, Drive…). ' +
+    'À la réception, il l\'importe et choisit « Fusionner » : les deux listes se combinent sans doublon. ' +
+    'La clé API n\'est jamais partagée.</p>' +
+    '<div class="rangee-boutons">' +
+    '<button class="btn-creux" id="reg-ordre">🗂 Ordre des rayons</button></div>' +
+    '<div class="rangee-boutons">' +
+    '<button class="btn-creux" id="reg-export">⬇️ Exporter</button>' +
+    '<button class="btn-creux" id="reg-import">⬆️ Importer</button></div>' +
+    '<div class="rangee-boutons">' +
+    '<button class="btn-plein rouge" id="reg-effacer">Tout effacer</button></div>' +
+    '<div class="rangee-boutons">' +
+    '<button class="btn-creux" data-fermer>Fermer</button></div>' +
+    '<div class="version">ADIA Courses · v' + VERSION_APP + '</div>'
+  );
+
+  $('reg-partager').addEventListener('click', partagerListe);
+  $('reg-ordre').addEventListener('click', ouvrirOrdreRayons);
+  $('reg-sauver-cle').addEventListener('click', () => {
+    etat.apiKey = $('reg-cle').value.trim();
+    sauver();
+    toast('✓ Clé enregistrée', {ok:true});
+  });
+  $('reg-verifier').addEventListener('click', async () => {
+    const cle = $('reg-cle').value.trim();
+    if(!cle){ toast('Saisissez une clé d\'abord'); return; }
+    const memo = etat.apiKey;
+    etat.apiKey = cle;
+    try{
+      await appelIA('Réponds seulement OK.', 'test', 8);
+      sauver();
+      toast('✓ Clé valide', {ok:true});
+    }catch(err){
+      etat.apiKey = memo;
+      toast('❌ Clé invalide ou réseau indisponible');
+    }
+  });
+  $('reg-export').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(etat, null, 2)], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const d = new Date();
+    a.download = 'adia-courses-' + cleJour(d) + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  });
+  $('reg-import').addEventListener('click', () => { $('entree-import').value = ''; $('entree-import').click(); });
+  $('reg-effacer').addEventListener('click', () => {
+    if(!confirm('Effacer TOUTES les données (liste, menus, historique, clé) ?')) return;
+    if(!confirm('Vraiment sûr ? Cette action est définitive.')) return;
+    localStorage.removeItem(CLE_STOCKAGE);
+    etat = { version:1, apiKey:'', articles:[], historique:{}, plats:{}, menus:{}, ordreRayons:null, favorisCourses:null, favorisPlats:null };
+    assurerFavoris();
+    fermerFeuille(); rendreFavoris(); rendreCourses(); rendreMenus();
+    toast('Toutes les données ont été effacées');
+  });
+});
+
+/* ---------- Ordre des rayons personnalisable ---------- */
+function ouvrirOrdreRayons(){
+  const emojis = Object.fromEntries(RAYONS);
+  function rendu(){
+    const ordre = ordreCourant();
+    let html = '<h3>🗂 Ordre des rayons</h3>' +
+      '<p class="info-reglages">Classez les rayons selon votre parcours en magasin. La liste de courses suivra cet ordre.</p>' +
+      '<div id="lignes-ordre">';
+    ordre.forEach((nom, i) => {
+      html += '<div class="ligne-ordre">' +
+              '<span class="lo-nom">' + emojis[nom] + ' ' + echapper(nom) + '</span>' +
+              '<button data-monte="' + i + '"' + (i === 0 ? ' disabled' : '') + ' aria-label="Monter">▲</button>' +
+              '<button data-descend="' + i + '"' + (i === ordre.length - 1 ? ' disabled' : '') + ' aria-label="Descendre">▼</button>' +
+              '</div>';
+    });
+    html += '</div><div class="rangee-boutons">' +
+            '<button class="btn-creux" id="ordre-reinit">Réinitialiser</button>' +
+            '<button class="btn-plein" data-fermer>Terminé</button></div>';
+    ouvrirFeuille(html);
+
+    $('lignes-ordre').addEventListener('click', e => {
+      const monte = e.target.closest('[data-monte]');
+      const descend = e.target.closest('[data-descend]');
+      if(!monte && !descend) return;
+      const ordre2 = ordreCourant();
+      const i = Number((monte || descend).dataset[monte ? 'monte' : 'descend']);
+      const j = monte ? i - 1 : i + 1;
+      if(j < 0 || j >= ordre2.length) return;
+      [ordre2[i], ordre2[j]] = [ordre2[j], ordre2[i]];
+      etat.ordreRayons = ordre2;
+      sauver(); rendreCourses();
+      rendu();                                   // re-rendu de la feuille avec le nouvel ordre
+    });
+    $('ordre-reinit').addEventListener('click', () => {
+      etat.ordreRayons = null;
+      sauver(); rendreCourses();
+      rendu();
+    });
+  }
+  rendu();
+}
+
+/* ---------- Partage à deux (sans serveur) ---------- */
+function listeEnTexte(){
+  const lignes = ['🛒 Liste de courses'];
+  for(const [rayon, emoji] of rayonsOrdonnes()){
+    const arts = etat.articles.filter(a => a.categorie === rayon && !a.coche);
+    if(!arts.length) continue;
+    lignes.push('', emoji + ' ' + rayon.toUpperCase());
+    arts.forEach(a => {
+      let l = '• ' + a.nom;
+      if(a.quantite) l += ' — ' + a.quantite + ' ' + a.unite;
+      if(a.note) l += ' (' + a.note + ')';
+      lignes.push(l);
+    });
+  }
+  return lignes.join('\n');
+}
+async function partagerListe(){
+  /* La clé API reste privée : jamais incluse dans un partage */
+  const copie = Object.assign({}, etat, { apiKey: '' });
+  const json = JSON.stringify(copie, null, 1);
+  const nomFichier = 'adia-courses-partage-' + cleJour(new Date()) + '.json';
+
+  try{
+    const fichier = new File([json], nomFichier, { type:'application/json' });
+    if(navigator.canShare && navigator.canShare({ files:[fichier] })){
+      await navigator.share({ files:[fichier], title:'Liste de courses ADIA' });
+      return;
+    }
+    if(navigator.share){
+      await navigator.share({ title:'Liste de courses', text: listeEnTexte() });
+      return;
+    }
+  }catch(err){
+    if(err && err.name === 'AbortError') return;   // partage annulé par l'utilisateur
+  }
+  /* Dernier repli (navigateur de bureau) : téléchargement du fichier */
+  const blob = new Blob([json], { type:'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = nomFichier;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Fichier de partage téléchargé');
+}
+
+/* Fusion de deux listes : union sans doublon, un article reste à acheter
+   tant que l'un des deux ne l'a pas coché ; menus et historiques combinés. */
+function fusionnerEtats(imp){
+  const parNorm = {};
+  etat.articles.forEach(a => { parNorm[normaliser(a.nom)] = a; });
+  (imp.articles || []).forEach(b => {
+    if(!b || !b.nom) return;
+    const n = normaliser(b.nom);
+    const a = parNorm[n];
+    if(!a){
+      const copie = Object.assign({
+        id: idUnique(), nom:'', categorie:'Épicerie', coche:false,
+        quantite:'', unite:'', note:'', ts: Date.now()
+      }, b);
+      copie.categorie = validerRayon(copie.categorie);
+      etat.articles.push(copie);
+      parNorm[n] = copie;
+    }else{
+      a.coche = !!(a.coche && b.coche);
+      a.quantite = a.quantite || b.quantite || '';
+      a.unite = a.unite || b.unite || '';
+      a.note = a.note || b.note || '';
+    }
+  });
+  Object.entries(imp.historique || {}).forEach(([n, h]) => {
+    const l = etat.historique[n];
+    if(!l || (h && h.freq > l.freq)) etat.historique[n] = h;
+  });
+  Object.entries(imp.plats || {}).forEach(([n, p]) => {
+    const l = etat.plats[n];
+    if(!l || (p && p.freq > l.freq)) etat.plats[n] = p;
+  });
+  Object.entries(imp.menus || {}).forEach(([k, m]) => {
+    const l = etat.menus[k] || { midi:'', soir:'' };
+    etat.menus[k] = { midi: l.midi || (m && m.midi) || '', soir: l.soir || (m && m.soir) || '' };
+  });
+  /* Boutons favoris : union sans doublon */
+  const normsFav = new Set(etat.favorisCourses.map(f => normaliser(f.nom)));
+  (imp.favorisCourses || []).forEach(f => {
+    if(!f || !f.nom) return;
+    const n = normaliser(f.nom);
+    if(normsFav.has(n)) return;
+    etat.favorisCourses.push({ nom: f.nom, categorie: validerRayon(f.categorie) });
+    normsFav.add(n);
+  });
+  const normsPlatsFav = new Set(etat.favorisPlats.map(normaliser));
+  (imp.favorisPlats || []).forEach(p => {
+    if(!p || normsPlatsFav.has(normaliser(p))) return;
+    etat.favorisPlats.push(p);
+    normsPlatsFav.add(normaliser(p));
+  });
+  /* apiKey et ordreRayons locaux conservés volontairement */
+}
+
+$('entree-import').addEventListener('change', e => {
+  const fichier = e.target.files && e.target.files[0];
+  if(!fichier) return;
+  const lecteur = new FileReader();
+  lecteur.onload = () => {
+    let d;
+    try{
+      d = JSON.parse(lecteur.result);
+      if(!d || typeof d !== 'object' || !Array.isArray(d.articles)) throw new Error('format');
+    }catch(err){
+      toast('❌ Fichier de sauvegarde invalide');
+      return;
+    }
+    /* Fusionner (liste reçue d'un binôme) ou Remplacer (restauration de sauvegarde) */
+    ouvrirFeuille(
+      '<h3>⬆️ Importer</h3>' +
+      '<p class="info-reglages">Fichier lu : ' + (d.articles.length) + ' article' + (d.articles.length > 1 ? 's' : '') + '.<br>' +
+      '<strong>Fusionner</strong> combine cette liste avec la vôtre (partage à deux).<br>' +
+      '<strong>Remplacer</strong> écrase toutes vos données actuelles (restauration).</p>' +
+      '<div class="rangee-boutons">' +
+      '<button class="btn-plein" id="imp-fusion">🤝 Fusionner</button></div>' +
+      '<div class="rangee-boutons">' +
+      '<button class="btn-plein rouge" id="imp-remplacer">Remplacer</button></div>' +
+      '<div class="rangee-boutons">' +
+      '<button class="btn-creux" data-fermer>Annuler</button></div>'
+    );
+    $('imp-fusion').addEventListener('click', () => {
+      fusionnerEtats(d);
+      sauver(); fermerFeuille(); rendreCourses(); rendreMenus();
+      toast('✓ Listes fusionnées', {ok:true});
+    });
+    $('imp-remplacer').addEventListener('click', () => {
+      if(!confirm('Remplacer toutes vos données par ce fichier ?')) return;
+      const cleLocale = etat.apiKey;   // un fichier partagé n'a pas de clé : on garde la nôtre
+      etat = Object.assign({ version:1, apiKey:'', articles:[], historique:{}, plats:{}, menus:{}, ordreRayons:null, favorisCourses:null, favorisPlats:null }, d);
+      if(!etat.apiKey) etat.apiKey = cleLocale;
+      assurerFavoris();
+      sauver(); fermerFeuille(); rendreFavoris(); rendreCourses(); rendreMenus();
+      toast('✓ Sauvegarde importée', {ok:true});
+    });
+  };
+  lecteur.readAsText(fichier);
+});
+
+/* ============================================================
+   FEUILLES MODALES + NAVIGATION
+   ============================================================ */
+function ouvrirFeuille(html){
+  $('feuille').innerHTML = html;
+  $('voile').classList.add('ouvert');
+}
+function fermerFeuille(){
+  $('voile').classList.remove('ouvert');
+  $('feuille').innerHTML = '';
+}
+$('voile').addEventListener('click', e => {
+  if(e.target === $('voile') || e.target.closest('[data-fermer]')) fermerFeuille();
+});
+
+function basculerVue(nom){
+  document.querySelectorAll('.vue').forEach(v => v.classList.toggle('active', v.id === 'vue-' + nom));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('actif', b.dataset.vue === nom));
+  if(nom === 'menus') rendreMenus();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(b =>
+  b.addEventListener('click', () => basculerVue(b.dataset.vue))
+);
+
+/* ============================================================
+   MODE MAGASIN — plein écran, gros articles, écran maintenu allumé
+   ============================================================ */
+let verrouEcran = null;
+async function entrerModeMagasin(){
+  basculerVue('courses');
+  document.body.classList.add('mode-magasin');
+  $('btn-quitter-magasin').hidden = false;
+  window.scrollTo(0, 0);
+  /* Écran maintenu allumé pendant les courses (Safari 16.4+ ; sans effet ailleurs) */
+  try{
+    if('wakeLock' in navigator) verrouEcran = await navigator.wakeLock.request('screen');
+  }catch(e){ /* refusé ou non supporté : sans gravité */ }
+}
+function quitterModeMagasin(){
+  document.body.classList.remove('mode-magasin');
+  $('btn-quitter-magasin').hidden = true;
+  if(verrouEcran){ verrouEcran.release().catch(() => {}); verrouEcran = null; }
+}
+$('btn-magasin').addEventListener('click', entrerModeMagasin);
+$('btn-quitter-magasin').addEventListener('click', quitterModeMagasin);
+/* iOS relâche le verrou quand l'app passe en arrière-plan : on le redemande au retour */
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState === 'visible' && document.body.classList.contains('mode-magasin')){
+    try{
+      if('wakeLock' in navigator) navigator.wakeLock.request('screen').then(v => verrouEcran = v).catch(() => {});
+    }catch(e){}
+  }
+});
+
+/* Icône PNG data-URI générée au chargement — seulement en ouverture locale (file://),
+   car en ligne les fichiers icon-*.png sont servis directement */
+function initIcone(){
+  if(location.protocol !== 'file:') return;
+  try{
+    const c = document.createElement('canvas');
+    c.width = 180; c.height = 180;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 180, 180);
+    g.addColorStop(0, '#1a3d73'); g.addColorStop(1, '#0f2a56');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 180, 180);
+    ctx.fillStyle = '#d7b75a';
+    ctx.font = 'bold 100px Georgia, serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('A', 90, 96);
+    $('lien-icone').href = c.toDataURL('image/png');
+  }catch(e){ /* le SVG de secours reste en place */ }
+}
+
+/* ---------- Démarrage ---------- */
+charger();
+assurerFavoris();
+initIcone();
+rendreFavoris();
+rendreCourses();
+rendreMenus();
+
+/* Service worker : appli installable et 100 % hors-ligne une fois hébergée */
+if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
+  navigator.serviceWorker.register('sw.js').catch(() => { /* sans gravité */ });
+}
+</script>
+</body>
+</html>
